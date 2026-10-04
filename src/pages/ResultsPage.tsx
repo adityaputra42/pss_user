@@ -181,10 +181,10 @@ const ResultsPage: React.FC = () => {
         itinerary={it}
         fareClasses={fareClasses}
         pax={pax}
-        selectedFareClassId={selOutboundIdx === i ? selOutboundFare : null}
+        selectedFareClassId={selReturnIdx === i ? selReturnFare : null}
         onSelect={(fareClassId) => {
-          setSelOutboundIdx(i);
-          setSelOutboundFare(fareClassId);
+          setSelReturnIdx(i);
+          setSelReturnFare(fareClassId);
         }}
       />
     </div>

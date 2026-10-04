@@ -232,35 +232,41 @@ export interface CreateBookingInput {
 // ======================================================
 
 export interface PassengerDetail {
-  id: number;
-  passenger_type: PassengerType;
-  title: string;
-  first_name: string;
-  last_name: string;
-  gender: string;
-  birth_date: string | null;
-  nationality: string;
-  document_type: string;
-  document_number: string;
-  document_expired_at: string | null;
+  id:                  number;
+    passenger_type:      string;
+    title:               string;
+    first_name:          string;
+    last_name:           string;
+    gender:              string;
+    birth_date:          Date|null
+    nationality:         string;
+    document_type:       string;
+    document_number:     string;
+    document_expired_at: Date|null;
 }
 
 export interface SegmentDetail {
-  id: number;
-  flight_id: number;
-  fare_class_id: number;
-  status: string; // segment status (BOOKED, ...)
-  flight_number: string;
-  departure_time: string;
-  arrival_time: string;
-  flight_status: string; // flight's own status (SCHEDULED, ...) -- distinct from `status` above
+    id:             number;
+    flight_id:      number;
+    fare_class_id:  number;
+    status:         string;
+    flight_number:  string;
+    departure:      string;
+    departure_name: string;
+    departure_city: string;
+    arrival:        string;
+    arrival_name:   string;
+    arrival_city:   string;
+    departure_time: Date;
+    arrival_time:   Date;
+    flight_status:  string;
 }
 
 export interface SeatDetail {
-  passenger_id: number;
-  segment_id: number;
-  flight_seat_id: number;
-  seat_number: string;
+  passenger_id:   number;
+    segment_id:     number;
+    flight_seat_id: number;
+    seat_number:    string;
 }
 
 /** One purchased ancillary as nested inside PNRDetail. NOT the same shape
@@ -282,37 +288,56 @@ export interface PNRAncillaryDetail {
   payment_status: string;
 }
 
+
+
+
 export interface PNRDetail {
-  id: number;
-  booking_code: string;
-  status: string; // HOLD, BOOKED, CANCELLED, EXPIRED
-  payment_status: string; // UNPAID, PENDING, PAID, FAILED, EXPIRED, REFUNDED
-  total_amount: string;
-  currency: string;
-  hold_expires_at?: string; // absent if the PNR isn't (or is no longer) in HOLD
-  contact_name: string;
-  contact_email: string;
-  contact_phone: string;
-  created_by?: number; // absent for a guest booking
-  passengers: PassengerDetail[];
-  segments: SegmentDetail[];
-  seats: SeatDetail[];
-  ancillaries: PNRAncillaryDetail[];
+    id:              number;
+    booking_code:    string;
+    status:          string;
+    payment_status:  string;
+    total_amount:    string;
+    currency:        string;
+    hold_expires_at: Date;
+    contact_name:    string;
+    contact_email:   string;
+    contact_phone:   string;
+    created_by:      number;
+    departure:       string;
+    arrival:         string;
+    departure_date:  Date;
+    trip_type:       string;
+    passengers:      PassengerDetail[];
+    segments:        SegmentDetail[];
+    seats:           SeatDetail[];
+    ancillaries:   PNRAncillaryDetail[];
 }
 
 // ======================================================
 // TRANSACTION HISTORY (GET /bookings/pnrs/mine -- login required)
 // ======================================================
 
+
+
 export interface PNRSummary {
-  id: number;
-  booking_code: string;
-  status: string;
-  payment_status: string;
-  total_amount: string;
-  currency: string;
-  created_at: string;
-  expires_at?: string;
+    id:             number;
+    booking_code:   string;
+    status:         string;
+    payment_status: string;
+    total_amount:   string;
+    currency:       string;
+    flight_number:  string;
+    departure:      string;
+    arrival:        string;
+    departure_name: string;
+    arrival_name:   string;
+    departure_city: string;
+    arrival_city:   string;
+    departure_time: Date;
+    arrival_time:   Date;
+    trip_type:      string;
+    created_at:     Date;
+    expires_at?:     Date;
 }
 
 export interface ListPNRsQuery {
