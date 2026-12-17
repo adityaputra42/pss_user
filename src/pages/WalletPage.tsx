@@ -1,133 +1,190 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import clsx from 'clsx';
 import {
-  Wallet as WalletIcon,
-  Plus,
-  Loader2,
-  ArrowDownCircle,
-  ArrowUpCircle,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
+  AlertCircle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
   CheckCircle2,
-  LogIn,
+  Copy,
+  Loader2,
+  Plus,
+  Receipt,
+  RotateCcw,
+  Wallet as WalletIcon,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import { useAuth } from '../hooks/useAuth';
+import { useCopy } from '../hooks/useCopy';
 import { walletApi } from '../services/api-services';
 import type { TopupResult, WalletTransaction } from '../types/api';
-import { formatMoney } from '../utils/format';
-import ScaleIn from '../components/animations/ScaleIn';
+import { formatDate, formatMoney, formatTime } from '../utils/format';
 import FadeIn from '../components/animations/FadeIn';
 import BounceButton from '../components/animations/BounceButton';
+import Skeleton from '../components/animations/Skeleton';
+import LoginRequired from '../components/common/LoginRequired';
+import Pagination from '../components/common/Pagination';
 
 const POLL_INTERVAL_MS = 5000;
 const PAGE_LIMIT = 10;
+const PRESETS = [50000, 100000, 250000, 500000, 1000000];
+const FINAL_TOPUP_STATUSES = ['PAID', 'FAILED', 'EXPIRED'];
 
-const typeMeta: Record<string, { label: string; icon: React.ReactNode; positive: boolean }> = {
-  TOPUP: { label: 'Top up', icon: <ArrowDownCircle className="w-4 h-4 text-emerald-500" />, positive: true },
-  REFUND_CREDIT: { label: 'Refund', icon: <ArrowDownCircle className="w-4 h-4 text-emerald-500" />, positive: true },
-  PAYMENT_DEBIT: { label: 'Payment', icon: <ArrowUpCircle className="w-4 h-4 text-rose-500" />, positive: false },
-  ADJUSTMENT: { label: 'Adjustment', icon: <ArrowUpCircle className="w-4 h-4 text-slate-400" />, positive: false },
+type LoadStatus = 'loading' | 'ready' | 'error';
+
+interface TxMeta {
+  label: string;
+  icon: LucideIcon;
+  direction: 'in' | 'out' | 'neutral';
+}
+
+const typeMeta: Record<string, TxMeta> = {
+  TOPUP: { label: 'Top up', icon: ArrowDownLeft, direction: 'in' },
+  REFUND_CREDIT: { label: 'Refund', icon: ArrowDownLeft, direction: 'in' },
+  PAYMENT_DEBIT: { label: 'Payment', icon: ArrowUpRight, direction: 'out' },
+  // Arah adjustment mengikuti perilaku lama (dianggap pengurangan).
+  ADJUSTMENT: { label: 'Adjustment', icon: ArrowUpRight, direction: 'out' },
+};
+
+/** "Payment for PNR AB12CD (PAY-AB12CD-123)" -> judul + kode referensi terpisah. */
+const splitDescription = (text?: string | null) => {
+  if (!text) return { main: '', ref: '' };
+  const match = text.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  return match ? { main: match[1], ref: match[2] } : { main: text, ref: '' };
 };
 
 const WalletPage: React.FC = () => {
   const user = useAuth((s) => s.user);
+  const { copied, copy } = useCopy();
 
-  const [balance, setBalance] = useState<{ balance: string; currency: string } | null>(null);
-  const [balanceLoading, setBalanceLoading] = useState(true);
+  // Naik setiap kali data perlu dimuat ulang (retry, atau top up berhasil).
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  /* ---------------- balance ---------------- */
+
+  const [balance, setBalance] = useState<{
+    balance: string;
+    currency: string;
+  } | null>(null);
+  const [balanceStatus, setBalanceStatus] = useState<LoadStatus>('loading');
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    setBalanceStatus('loading');
+    walletApi
+      .getBalance()
+      .then((result) => {
+        if (cancelled) return;
+        setBalance(result);
+        setBalanceStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setBalanceStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, refreshKey]);
+
+  /* ---------------- transactions ---------------- */
 
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [txLoading, setTxLoading] = useState(true);
+  const [txStatus, setTxStatus] = useState<LoadStatus>('loading');
 
-  const [amount, setAmount] = useState('');
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    setTxStatus('loading');
+    walletApi
+      .listTransactions(page, PAGE_LIMIT)
+      .then((result) => {
+        if (cancelled) return;
+        setTransactions(result?.items ?? []);
+        setTotal(result?.total ?? 0);
+        setTxStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setTxStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, page, refreshKey]);
+
+  /* ---------------- top up ---------------- */
+
+  const [amount, setAmount] = useState(''); // hanya digit
   const [submitting, setSubmitting] = useState(false);
   const [topupError, setTopupError] = useState('');
   const [activeTopup, setActiveTopup] = useState<TopupResult | null>(null);
-  const [topupStatus, setTopupStatus] = useState<string>('PENDING');
-  const [copied, setCopied] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [topupStatus, setTopupStatus] = useState('PENDING');
 
-  const loadBalance = useCallback(async () => {
-    setBalanceLoading(true);
-    try {
-      const result = await walletApi.getBalance();
-      setBalance(result);
-    } finally {
-      setBalanceLoading(false);
-    }
+  const refreshAll = useCallback(() => {
+    setPage(1);
+    setRefreshKey((k) => k + 1);
   }, []);
 
-  const loadTransactions = useCallback(async (p: number) => {
-    setTxLoading(true);
-    try {
-      const result = await walletApi.listTransactions(p, PAGE_LIMIT);
-      setTransactions(result?.items ?? []);
-      setTotal(result?.total ?? 0);
-    } finally {
-      setTxLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    loadBalance();
-  }, [user, loadBalance]);
-
-  useEffect(() => {
-    if (!user) return;
-    loadTransactions(page);
-  }, [user, page, loadTransactions]);
   useEffect(() => {
     if (!activeTopup) return;
+
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+
     const poll = async () => {
       try {
         const status = await walletApi.getTopupStatus(activeTopup.topup_code);
-        if (!status) return;
+        if (cancelled || !status) return;
+
         setTopupStatus(status.status);
-        if (status.status === 'PAID' || status.status === 'FAILED' || status.status === 'EXPIRED') {
-          if (pollRef.current) clearInterval(pollRef.current);
-          if (status.status === 'PAID') {
-            loadBalance();
-            loadTransactions(1);
-            setPage(1);
-          }
+
+        if (FINAL_TOPUP_STATUSES.includes(status.status)) {
+          if (timer) clearInterval(timer);
+          if (status.status === 'PAID') refreshAll();
         }
       } catch {
+        // Gagal sesaat: coba lagi di putaran berikutnya.
       }
     };
+
     poll();
-    pollRef.current = setInterval(poll, POLL_INTERVAL_MS);
+    timer = setInterval(poll, POLL_INTERVAL_MS);
+
     return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
+      cancelled = true;
+      if (timer) clearInterval(timer);
     };
-  }, [activeTopup, loadBalance, loadTransactions]);
+  }, [activeTopup, refreshAll]);
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-5 py-20 text-center">
-        <div className="w-14 h-14 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto mb-4">
-          <WalletIcon className="w-6 h-6" />
-        </div>
-        <h1 className="font-display font-bold text-xl mb-2">Log in to see your wallet</h1>
-        <p className="text-sm text-muted mb-6">Top up and pay for bookings with your balance once you're logged in.</p>
-        <Link to="/" className="btn-primary inline-flex items-center gap-2 px-5 py-2.5">
-          <LogIn className="w-4 h-4" /> Go to home to log in
-        </Link>
-      </div>
+      <LoginRequired
+        icon={WalletIcon}
+        title="Log in to see your wallet"
+        description="Top up and pay for bookings with your balance once you're logged in."
+      />
     );
   }
+
+  const displayAmount = amount ? Number(amount).toLocaleString('id-ID') : '';
 
   const submitTopup = async (e: React.FormEvent) => {
     e.preventDefault();
     setTopupError('');
+
     const value = Number(amount);
     if (!value || value <= 0) {
       setTopupError('Enter an amount greater than zero.');
       return;
     }
+
     setSubmitting(true);
     try {
       const result = await walletApi.topup({ amount: value });
@@ -136,166 +193,375 @@ const WalletPage: React.FC = () => {
       setTopupStatus('PENDING');
       setAmount('');
     } catch (err: any) {
-      setTopupError(err?.response?.data?.message || err?.message || 'Could not start top up.');
+      setTopupError(
+        err?.response?.data?.message || err?.message || 'Could not start top up.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const copyVA = () => {
-    if (!activeTopup) return;
-    navigator.clipboard.writeText(activeTopup.virtual_account_no);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const resetTopup = () => {
+    setActiveTopup(null);
+    setTopupStatus('PENDING');
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
+  const isPaid = topupStatus === 'PAID';
+  const isDead = topupStatus === 'FAILED' || topupStatus === 'EXPIRED';
 
   return (
-    <div className="max-w-2xl mx-auto px-5 md:px-8 py-10 space-y-6">
-      <div>
-        <h1 className="font-display font-bold text-2xl">My wallet</h1>
-        <p className="text-sm text-muted mt-1">Top up your balance and use it to pay for bookings instantly -- no bank redirect needed.</p>
+    <div className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">
+      <div className="mb-8">
+        <h1 className="font-display text-3xl font-bold tracking-tight">
+          My wallet
+        </h1>
+        <p className="mt-2 max-w-xl text-sm text-muted">
+          Top up your balance and use it to pay for bookings instantly, with no
+          bank redirect.
+        </p>
       </div>
 
-      <ScaleIn>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+        {/* ================= KIRI: saldo + top up ================= */}
+        <div className="space-y-6 lg:sticky lg:top-24">
+          {/* Saldo */}
+          <section
+            aria-label="Balance"
+            className="rounded-2xl bg-primary p-6 text-white"
+            style={{ boxShadow: 'var(--shadow-card)' }}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm text-white/70">Available balance</p>
 
-        <div
-          className="rounded-md border border-slate-200/70 p-6 bg-primary text-white flex items-center justify-between"
-          style={{ boxShadow: 'var(--shadow-card)' }}
-        >
-          <div>
-            <div className="text-xs uppercase tracking-wide text-white/70 mb-1">Available balance</div>
-            <div className="font-display font-bold text-3xl">
-              {balanceLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : formatMoney(balance?.balance ?? '0', balance?.currency ?? 'IDR')}
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-            <WalletIcon className="w-6 h-6" />
-          </div>
-        </div>
-      </ScaleIn>
-
-      {/* ---- Top up ---- */}
-      <div className="card p-6">
-        <h2 className="font-display font-bold mb-4">Top up</h2>
-
-        {activeTopup ? (
-          <FadeIn>
-            <div className="bg-primary-soft rounded-md p-4 space-y-3">
-              {topupStatus === 'PAID' ? (
-                <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
-                  <CheckCircle2 className="w-4 h-4" /> Top up received -- your balance has been updated.
+                <div className="mt-1.5 min-h-10 font-display text-3xl font-bold tabular-nums">
+                  {balance ? (
+                    <span
+                      className={clsx(
+                        'transition-opacity',
+                        balanceStatus === 'loading' && 'opacity-60',
+                      )}
+                    >
+                      {formatMoney(balance.balance, balance.currency)}
+                    </span>
+                  ) : balanceStatus === 'error' ? (
+                    <span className="text-lg font-semibold">Unavailable</span>
+                  ) : (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  )}
                 </div>
-              ) : (
-                <>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted">Virtual account</span>
-                    <button onClick={copyVA} className="font-semibold inline-flex items-center gap-1.5">
-                      {activeTopup.virtual_account_no} <Copy className="w-3.5 h-3.5 text-muted" />
-                    </button>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted">Amount</span>
-                    <span className="font-semibold">{formatMoney(activeTopup.amount, activeTopup.currency)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted">Expires</span>
-                    <span className="font-semibold">{new Date(activeTopup.expired_at).toLocaleString()}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-muted pt-1">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Waiting for payment -- this updates automatically.
-                    {copied && <span className="text-emerald-600 font-medium ml-auto">Copied</span>}
-                  </div>
-                </>
-              )}
-              <button
-                onClick={() => setActiveTopup(null)}
-                className="btn-secondary w-full py-2.5 text-sm mt-2"
-              >
-                {topupStatus === 'PAID' ? 'Top up again' : 'Start a different top up'}
-              </button>
-            </div>
-          </FadeIn>
-        ) : (
-          <form onSubmit={submitTopup} className="space-y-3">
-            <div className="field-shell">
-              <div className="flex-1 min-w-0">
-                <label className="block text-[11px] font-medium text-muted uppercase tracking-wide">Amount (IDR)</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="input-field font-medium"
-                  placeholder="100000"
-                />
               </div>
+
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
+                <WalletIcon className="h-5 w-5" />
+              </span>
             </div>
-            {topupError && <p className="text-sm text-red-500">{topupError}</p>}
-            <BounceButton type="submit" disabled={submitting} className="btn-primary w-full h-11">
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4" /> Top up via Virtual Account</>}
-            </BounceButton>
-          </form>
-        )}
-      </div>
 
-      {/* ---- Transaction history ---- */}
-      <div className="card p-6">
-        <h2 className="font-display font-bold mb-4">Transaction history</h2>
+            {balanceStatus === 'error' && (
+              <button
+                type="button"
+                onClick={() => setRefreshKey((k) => k + 1)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold transition-colors hover:bg-white/25"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Couldn't load your balance. Try again
+              </button>
+            )}
+          </section>
 
-        {txLoading ? (
-          <div className="py-10 flex justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-          </div>
-        ) : transactions.length === 0 ? (
-          <p className="text-sm text-muted text-center py-10">No transactions yet.</p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {transactions.map((t) => {
-              const meta = typeMeta[t.type] ?? { label: t.type, icon: null, positive: true };
-              return (
-                <div key={t.id} className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {meta.icon}
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold truncate">{t.description || meta.label}</div>
-                      <div className="text-xs text-muted">{new Date(t.created_at).toLocaleString()}</div>
+          {/* Top up */}
+          <section className="card p-5 md:p-6">
+            <h2 className="font-display font-bold">Top up</h2>
+            <p className="mb-5 mt-1 text-xs text-muted">
+              Pay by virtual account. Your balance updates automatically once
+              the payment is received.
+            </p>
+
+            {activeTopup ? (
+              <FadeIn>
+                <div className="space-y-4">
+                  {isPaid ? (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-800"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        Top up of{' '}
+                        <b>{formatMoney(activeTopup.amount, activeTopup.currency)}</b>{' '}
+                        received. Your balance has been updated.
+                      </span>
+                    </div>
+                  ) : isDead ? (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        {topupStatus === 'EXPIRED'
+                          ? 'This top up expired, so the virtual account no longer accepts payment. Start a new one to continue.'
+                          : 'This top up failed. Start a new one to try again.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="rounded-xl bg-primary-soft p-4">
+                        <p className="text-xs text-muted">
+                          Virtual account number
+                        </p>
+
+                        <div className="mt-1 flex items-center justify-between gap-3">
+                          <span className="break-all font-display text-xl font-bold tracking-wider tabular-nums">
+                            {activeTopup.virtual_account_no}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => copy(activeTopup.virtual_account_no)}
+                            aria-label="Copy virtual account number"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-primary shadow-sm transition-colors hover:bg-slate-50"
+                          >
+                            {copied === activeTopup.virtual_account_no ? (
+                              <Check className="h-4 w-4 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <dl className="space-y-2 text-sm">
+                        <div className="flex items-center justify-between">
+                          <dt className="text-muted">Amount</dt>
+                          <dd className="font-semibold">
+                            {formatMoney(activeTopup.amount, activeTopup.currency)}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <dt className="text-muted">Pay before</dt>
+                          <dd className="font-semibold">
+                            {formatDate(activeTopup.expired_at)},{' '}
+                            {formatTime(activeTopup.expired_at)}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 text-xs text-muted"
+                      >
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Waiting for payment. This page updates automatically.
+                      </p>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={resetTopup}
+                    className="btn-secondary w-full py-2.5 text-sm"
+                  >
+                    {isPaid
+                      ? 'Top up again'
+                      : isDead
+                        ? 'Start a new top up'
+                        : 'Start a different top up'}
+                  </button>
+                </div>
+              </FadeIn>
+            ) : (
+              <form onSubmit={submitTopup} className="space-y-4" noValidate>
+                <div className="field-shell min-h-16">
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="topup-amount"
+                      className="block text-[11px] font-medium uppercase tracking-wide text-muted"
+                    >
+                      Amount
+                    </label>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-semibold text-muted">Rp</span>
+                      <input
+                        id="topup-amount"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={displayAmount}
+                        onChange={(e) => {
+                          setTopupError('');
+                          setAmount(
+                            e.target.value
+                              .replace(/\D/g, '')
+                              .replace(/^0+/, '')
+                              .slice(0, 12),
+                          );
+                        }}
+                        placeholder="100.000"
+                        className="input-field font-semibold tabular-nums"
+                      />
                     </div>
                   </div>
-                  <div className={`text-sm font-semibold shrink-0 ${meta.positive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {meta.positive ? '+' : '-'}{formatMoney(t.amount)}
-                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
 
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="btn-secondary px-3 py-2 text-xs disabled:opacity-40"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-xs text-muted">Page {page} of {totalPages}</span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="btn-secondary px-3 py-2 text-xs disabled:opacity-40"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Quick amounts"
+                >
+                  {PRESETS.map((value) => {
+                    const active = amount === String(value);
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setTopupError('');
+                          setAmount(String(value));
+                        }}
+                        className={clsx(
+                          'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                          active
+                            ? 'bg-primary text-white'
+                            : 'border border-slate-200 bg-white text-muted hover:border-slate-300 hover:text-ink',
+                        )}
+                      >
+                        {formatMoney(value, 'IDR')}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {topupError && (
+                  <p role="alert" className="text-sm text-rose-600">
+                    {topupError}
+                  </p>
+                )}
+
+                <BounceButton
+                  type="submit"
+                  disabled={submitting || !amount}
+                  className="btn-primary h-12 w-full"
+                >
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" /> Top up via virtual account
+                    </>
+                  )}
+                </BounceButton>
+              </form>
+            )}
+          </section>
+        </div>
+
+        {/* ================= KANAN: riwayat ================= */}
+        <section className="card min-w-0 p-5 md:p-6">
+          <h2 className="mb-1 font-display font-bold">Transaction history</h2>
+          <p className="mb-4 text-xs text-muted">Newest first.</p>
+
+          {txStatus === 'loading' ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : txStatus === 'error' ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-rose-100 bg-rose-50 px-6 py-10 text-center">
+              <AlertCircle className="h-6 w-6 text-rose-500" />
+              <p className="text-sm text-rose-700">
+                Couldn't load your transactions.
+              </p>
+              <button
+                type="button"
+                onClick={() => setRefreshKey((k) => k + 1)}
+                className="btn-secondary px-4 py-2 text-sm"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Try again
+              </button>
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm">
+                <Receipt className="h-5 w-5" />
+              </span>
+              <p className="text-sm font-semibold">No transactions yet</p>
+              <p className="text-xs text-muted">
+                Top ups, payments and refunds will show up here.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {transactions.map((t) => {
+                const meta: TxMeta = typeMeta[t.type] ?? {
+                  label: t.type,
+                  icon: Receipt,
+                  direction: 'neutral',
+                };
+                const Icon = meta.icon;
+                const { main, ref } = splitDescription(t.description);
+                const sign =
+                  meta.direction === 'in' ? '+' : meta.direction === 'out' ? '-' : '';
+
+                return (
+                  <li
+                    key={t.id}
+                    className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0"
+                  >
+                    <span
+                      className={clsx(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                        meta.direction === 'in'
+                          ? 'bg-emerald-50 text-emerald-600'
+                          : 'bg-slate-100 text-slate-600',
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="truncate text-sm font-semibold"
+                        title={t.description || meta.label}
+                      >
+                        {main || meta.label}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {formatDate(t.created_at)}, {formatTime(t.created_at)}
+                        {ref && (
+                          <span className="hidden sm:inline"> · {ref}</span>
+                        )}
+                      </p>
+                    </div>
+
+                    <p
+                      className={clsx(
+                        'shrink-0 text-sm font-semibold tabular-nums',
+                        meta.direction === 'in' ? 'text-emerald-600' : 'text-ink',
+                      )}
+                    >
+                      {sign}
+                      {formatMoney(t.amount)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {txStatus === 'ready' && (
+            <Pagination
+              page={page}
+              total={total}
+              limit={PAGE_LIMIT}
+              onChange={setPage}
+            />
+          )}
+        </section>
       </div>
-
-      <Link to="/" className="text-sm text-muted hover:text-primary inline-block">
-        ← Back to home
-      </Link>
     </div>
   );
 };

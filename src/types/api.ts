@@ -151,6 +151,11 @@ export interface FlightSearchResponse {
   trip_type: TripType;
   departure: Itinerary[];
   return?: Itinerary[];
+
+  departure_total: number;
+  return_total: number;
+  departure_facets: FlightFacets;
+  return_facets: FlightFacets;
 }
 
 export interface SelectedItinerary {
@@ -443,4 +448,25 @@ export interface SelectedAncillary {
   name: string;
   unitPrice: string;
   currency: string;
+}
+export interface FacetBucket {
+  value: string;
+  count: number;
+  min_price: string | null;
+}
+
+export interface FlightFacets {
+  stops: FacetBucket[];
+  departure_time: FacetBucket[];
+  arrival_time: FacetBucket[];
+  transit_airports: FacetBucket[];
+  price: {
+    min: string;
+    max: string;
+    currency: string;
+  };
+  duration: {
+    min_minutes: number;
+    max_minutes: number;
+  };
 }
