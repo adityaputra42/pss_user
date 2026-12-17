@@ -115,17 +115,18 @@
     @apply w-full bg-transparent outline-none
       text-sm placeholder:text-slate-400;
   }
-
   .field-shell {
     @apply flex items-center gap-2.5
-      bg-slate-50 rounded-lg
-      px-3.5 py-3
+      bg-slate-100 rounded-lg
+      px-3.5 py-2.5
       border border-transparent
-      transition-colors
+      transition-all duration-150
+      hover:bg-slate-100/90
+      focus-within:bg-white
       focus-within:border-primary/40
-      focus-within:bg-white;
+      focus-within:ring-2
+      focus-within:ring-primary/10;
   }
-
   /* Ticket */
   .ticket-perforation {
     position: relative;

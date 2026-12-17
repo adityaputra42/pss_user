@@ -1,22 +1,31 @@
 import { useEffect, useState } from 'react';
 
-import { Search, ArmchairIcon, CreditCard, Ticket } from 'lucide-react';
+import {
+  Search,
+  ArmchairIcon,
+  CreditCard,
+  Ticket,
+  Sparkles,
+  ShieldCheck,
+  BadgeCheck,
+} from 'lucide-react';
 
 import type { Airport } from '../types/api';
-
 import { airportsApi } from '../services/api-services';
 
 import SearchForm from '../components/search/SearchForm';
-
 import FadeIn from '../components/animations/FadeIn';
-
 import StaggerContainer from '../components/animations/StagerContainer';
-
 import StaggerItem from '../components/animations/StaggerItem';
-
 import Skeleton from '../components/animations/Skeleton';
 
-const HERO_IMAGE = '/hero.jpg';
+const HERO_IMAGE = '/hero.png';
+
+const highlights = [
+  { icon: BadgeCheck, label: 'No account needed' },
+  { icon: ArmchairIcon, label: 'Real seat maps' },
+  { icon: ShieldCheck, label: 'Secure payment' },
+];
 
 const steps = [
   {
@@ -54,52 +63,75 @@ const HomePage: React.FC = () => {
 
   return (
     <div>
-      {/* Hero */}
-      <section className="relative -mt-16 min-h-155 md:min-h-180 overflow-hidden">
+      {/* ================= HERO ================= */}
+   <section className="relative min-h-155 md:min-h-180 overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0">
           <img
             src={HERO_IMAGE}
             alt="Airplane wing above the clouds at golden hour"
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
           />
 
-          <div className="absolute inset-0 bg-linear-to-b from-ink/5 via-ink/25 to-bg" />
+          {/* Kiri -> kanan: bikin teks terbaca, pesawat di kanan tetap terang */}
+          <div className="absolute inset-0 bg-linear-to-r from-blue-950/75 via-blue-900/35 to-transparent" />
+
+          {/* Bawah: menyatu ke background halaman, tempat form menimpa */}
+          <div className="absolute inset-0 bg-linear-to-b from-ink/10 via-transparent via-60% to-bg" />
         </div>
 
-        {/* Hero Content */}
-
-        <div className="relative z-10 max-w-7xl mx-auto min-h-155 md:min-h-180 px-5 md:px-8 flex items-center justify-center text-center">
+        {/* Content: lebar sama dengan navbar & search form (max-w-6xl) */}
+    <div className="relative z-10 mx-auto flex min-h-155 md:min-h-180 max-w-6xl items-center px-5 md:px-8 pt-32 md:pt-36 pb-40 md:pb-52">
           <FadeIn duration={0.5}>
-            <div className="max-w-4xl mx-auto -mt-10 md:-mt-16">
-              <p className="font-display text-xs md:text-sm font-semibold tracking-[0.2em] text-white/85 uppercase mb-5">
-                Your journey starts here
-              </p>
+            <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
+              {/* Badge */}
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
+                <Sparkles className="h-4 w-4 fill-yellow-300 text-yellow-300" />
+                <span>Your Journey Starts Here</span>
+              </div>
 
-              <h1 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05] tracking-tight text-white max-w-4xl mx-auto">
+              {/* Headline */}
+              <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-white drop-shadow-lg sm:text-5xl md:text-6xl lg:text-7xl">
                 Fly further.
                 <br />
-                Travel smarter.
+                <span className="text-secondary">Travel smarter.</span>
               </h1>
 
-              <p className="text-white/85 mt-6 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
+              {/* Description */}
+              <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 drop-shadow md:text-lg mx-auto lg:mx-0">
                 Find the right flight, choose your seat, and book your journey
-                with ease. Everything you need for a smoother trip, all in one place.
+                with ease. Everything you need for a smoother trip, all in one
+                place.
               </p>
+
+              {/* Highlights */}
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 lg:justify-start">
+                {highlights.map(({ icon: Icon, label }) => (
+                  <li
+                    key={label}
+                    className="flex items-center gap-2.5 text-sm font-medium text-white/90"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-sm">
+                      <Icon className="h-4 w-4 text-primary" />
+                    </span>
+                    {label}
+                  </li>
+                ))}
+              </ul>
             </div>
           </FadeIn>
         </div>
       </section>
 
-      {/* Search Form */}
+      {/* ================= SEARCH ================= */}
       <section
         id="search"
-        className="max-w-6xl mx-auto px-5 md:px-8 -mt-24 md:-mt-32 relative z-20 rounded-2xl"
+        className="relative z-20 mx-auto -mt-24 max-w-6xl scroll-mt-24 px-5 md:-mt-32 md:px-8"
       >
         {loading ? (
-          <Skeleton className="h-40 w-full rounded-md" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
         ) : airports.length === 0 ? (
-          <div className="card p-10 text-center text-muted text-sm">
+          <div className="card p-10 text-center text-sm text-muted">
             Couldn't load the airport list. Check your connection and refresh.
           </div>
         ) : (
@@ -107,39 +139,45 @@ const HomePage: React.FC = () => {
         )}
       </section>
 
-      {/* How It Works */}
+      {/* ================= HOW IT WORKS ================= */}
       <section
         id="how-it-works"
-        className="max-w-6xl mx-auto px-5 md:px-8 py-20"
+        className="mx-auto max-w-6xl scroll-mt-24 px-5 py-24 md:px-8"
       >
-        <h2 className="font-display font-bold text-2xl md:text-3xl text-center mb-2">
-          How booking works
-        </h2>
+        <div className="mx-auto mb-14 max-w-2xl text-center">
+          <span className="inline-block rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+            How it works
+          </span>
 
-        <p className="text-muted text-center mb-10">
-          Four steps, in order -- no detours through a login screen.
-        </p>
+          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight md:text-4xl">
+            How booking works
+          </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <p className="mt-3 text-muted">
+            Four steps, in order -- no detours through a login screen.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <StaggerContainer className="contents">
             {steps.map((s, i) => (
               <StaggerItem key={s.title}>
-                <div className="card p-5 h-full">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="w-9 h-9 rounded-sm bg-primary-soft text-primary flex items-center justify-center">
-                      <s.icon className="w-4 h-4" />
+                <div className="card h-full p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+                  <div className="mb-6 flex items-center justify-between">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
+                      <s.icon className="h-5 w-5" />
                     </span>
 
-                    <span className="font-display text-xs font-bold text-slate-300">
+                    <span className="font-display text-3xl font-bold text-slate-200">
                       0{i + 1}
                     </span>
                   </div>
 
-                  <h3 className="font-semibold text-sm mb-1">
+                  <h3 className="mb-1.5 text-base font-semibold">
                     {s.title}
                   </h3>
 
-                  <p className="text-xs text-muted leading-relaxed">
+                  <p className="text-sm leading-relaxed text-muted">
                     {s.desc}
                   </p>
                 </div>

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 
 import PageTransition from '../animations/PageTransition';
-import LoginModal from '../auth/LoginModal';
 import { useAuth } from '../../hooks/useAuth';
 
 const navLinks = [
@@ -45,7 +44,6 @@ const Layout: React.FC = () => {
   const location = useLocation();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const outlet = useOutlet();
   const user = useAuth((state) => state.user);
@@ -402,7 +400,7 @@ const Layout: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setLoginOpen(true)}
+                    onClick={() => navigate('/login')}
                     className="
                       btn-secondary
                       flex
@@ -667,7 +665,8 @@ const Layout: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
-                      setLoginOpen(true);
+                      navigate('/login');
+
                     }}
                     className="
                       btn-secondary
@@ -749,10 +748,7 @@ const Layout: React.FC = () => {
           LOGIN MODAL
           ================================================== */}
 
-      <LoginModal
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-      />
+     
 
       {/* ==================================================
           FOOTER

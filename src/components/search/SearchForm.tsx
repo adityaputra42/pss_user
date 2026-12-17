@@ -211,7 +211,7 @@ const [cabinClass, setCabinClass] =
   return (
     <form
       onSubmit={submit}
-      className="card"
+      className="card shadow-xl shadow-slate-900/10"
     >
 
       <div className="flex items-center gap-1.5 px-5 pt-5">
@@ -312,16 +312,17 @@ const [cabinClass, setCabinClass] =
           DATE + PASSENGER + CABIN + SEARCH
           ================================================== */}
 
-      <div
-        className="
-          p-5
-          grid
-          grid-cols-1
-          md:grid-cols-[1fr_1fr_1fr_1fr_auto]
-          gap-2
-          items-end
-        "
-      >
+       <div
+          className="
+            p-5
+            grid
+            grid-cols-1
+            md:grid-cols-[1fr_1fr_1fr_1fr_auto]
+            gap-2
+            items-stretch
+            *:min-h-14
+          "
+        >
         {/* ==================================================
             DEPARTURE DATE
             ================================================== */}
@@ -417,26 +418,20 @@ const [cabinClass, setCabinClass] =
             SEARCH
             ================================================== */}
 
-        <BounceButton
+       <BounceButton
           type="submit"
           className="
             btn-primary
             rounded-sm
             h-full
-            min-h-12
+            min-h-14
             px-6
-            md:px-5
+            gap-2
+            whitespace-nowrap
           "
         >
           <Search className="w-4 h-4" />
-
-          <span className="md:hidden">
-            {submitLabel ?? 'Search flights'}
-          </span>
-
-          <span className="hidden md:inline">
-            {submitLabel}
-          </span>
+          <span>{submitLabel ?? 'Search flights'}</span>
         </BounceButton>
       </div>
 
