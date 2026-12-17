@@ -421,6 +421,7 @@ const [cabinClass, setCabinClass] =
           type="submit"
           className="
             btn-primary
+            rounded-sm
             h-full
             min-h-12
             px-6

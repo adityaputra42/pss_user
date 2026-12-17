@@ -49,13 +49,18 @@ const ItineraryResultCard: React.FC<ItineraryResultCardProps> = ({
   );
 
   return (
-    <div className="card overflow-hidden">
+    <div className="card overflow-hidden rounded-b-md">
+      <div className="text-s text-primary font-semibold px-5 pt-5">
+            {formatDate(first.departure_time)} · {first.flight_number}
+            {itinerary.segments.length > 1 && ` + ${itinerary.segments.length - 1} more leg(s)`}
+          </div>
       <button type="button" onClick={() => setExpanded((v) => !v)} className="w-full text-left p-5 flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="flex-1 flex items-center gap-4 sm:gap-6">
           <div>
             <div className="font-display font-bold text-lg">{formatTime(first.departure_time)}</div>
-            <div className="text-xs text-muted">{first.departure_airport_code}</div>
-          </div>
+          <div className="text-xl font-bold">{first.departure_airport_code}</div>
+            <div className="text-xs text-muted">{first.departure_airport_name}</div>
+           </div>
           <div className="flex-1 flex flex-col items-center min-w-20">
             <div className="text-[11px] text-muted flex items-center gap-1">
               <Clock className="w-3 h-3" /> {formatDuration(itinerary.duration_minutes)}
@@ -71,7 +76,8 @@ const ItineraryResultCard: React.FC<ItineraryResultCardProps> = ({
           </div>
           <div>
             <div className="font-display font-bold text-lg">{formatTime(last.arrival_time)}</div>
-            <div className="text-xs text-muted">{last.arrival_airport_code}</div>
+            <div className="text-xl font-bold">{last.arrival_airport_code}</div>
+            <div className="text-xs text-muted">{last.arrival_airport_name}</div>
           </div>
         </div>
 
@@ -86,10 +92,7 @@ const ItineraryResultCard: React.FC<ItineraryResultCardProps> = ({
 
       {expanded && (
         <div className="border-t border-slate-100 p-5 bg-slate-50/60 space-y-4">
-          <div className="text-xs text-muted">
-            {formatDate(first.departure_time)} · {first.flight_number}
-            {itinerary.segments.length > 1 && ` + ${itinerary.segments.length - 1} more leg(s)`}
-          </div>
+
 
           {sellableFares.length === 0 ? (
             <p className="text-sm text-muted">

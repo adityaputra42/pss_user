@@ -94,7 +94,7 @@ const HomePage: React.FC = () => {
       {/* Search Form */}
       <section
         id="search"
-        className="max-w-6xl mx-auto px-5 md:px-8 -mt-24 md:-mt-32 relative z-20"
+        className="max-w-6xl mx-auto px-5 md:px-8 -mt-24 md:-mt-32 relative z-20 rounded-2xl"
       >
         {loading ? (
           <Skeleton className="h-40 w-full rounded-md" />

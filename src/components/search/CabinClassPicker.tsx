@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Armchair,
   Check,
   ChevronDown,
   Loader2,
@@ -136,6 +137,7 @@ const CabinClassPicker: React.FC<
           ${loading ? 'opacity-70 cursor-wait' : ''}
         `}
       >
+       <Armchair className="w-4 h-4 text-slate-400 shrink-0" />
         <div className="flex-1 min-w-0">
           {loading ? (
             <div className="flex items-center gap-2">
@@ -147,21 +149,21 @@ const CabinClassPicker: React.FC<
             </div>
           ) : value ? (
             <>
-              <div className="text-sm font-semibold text-slate-800 truncate">
+              <div className="text-sm font-semibold text-ink truncate">
                 {value.name}
               </div>
 
-              <div className="text-[11px] text-slate-400 uppercase">
+              <div className="text-xs text-muted mt-0.5">
                 {value.code}
               </div>
             </>
           ) : (
             <div>
-              <div className="text-sm font-semibold text-slate-500">
+             <div className="block text-[11px] font-medium text-muted uppercase tracking-wide">
                 Cabin Class
               </div>
 
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-muted mt-0.5 truncate">
                 Choose your preferred class
               </div>
             </div>

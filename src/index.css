@@ -1,20 +1,39 @@
 @import "tailwindcss";
 
+
 @theme {
+  /* Background */
   --color-bg: #F3F5F9;
+  --color-background: #F3F5F9;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #F8FAFC;
+
+  /* Text */
   --color-ink: #0B0E14;
   --color-muted: #667085;
-  --color-surface: #ffffff;
+
+  /* Brand */
   --color-primary: #0F1C45;
-  --color-primary-dark: #00B7B5;
-  --color-primary-soft: #E7EAF2;
+  --color-primary-dark: #0A1538;
+  --color-primary-light: #E7EAF2;
+
+  /* Accent */
+  --color-accent: #00B7B5;
+  --color-accent-light: #E0FAF9;
   --color-secondary: #36E7FF;
-  --color-surface: #ffffff;
-  --color-background: #F6F6F8;
 
-  --shadow-card: 0 1px 2px rgba(11, 14, 20, 0.04), 0 12px 24px -8px rgba(11, 14, 20, 0.10);
-  --shadow-lifted: 0 24px 48px -12px rgba(41, 82, 227, 0.22);
+  /* Border */
+  --color-border: #E2E8F0;
 
+  /* Shadow */
+  --shadow-card:
+    0 1px 2px rgba(11, 14, 20, 0.04),
+    0 12px 24px -8px rgba(11, 14, 20, 0.10);
+
+  --shadow-lifted:
+    0 24px 48px -12px rgba(15, 28, 69, 0.22);
+
+  /* Typography */
   --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
 }
@@ -29,39 +48,85 @@
   body {
     @apply bg-bg text-ink;
   }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 @layer utilities {
+  /* Typography */
   .font-display {
     font-family: var(--font-display);
   }
 
+  /* Card */
   .card {
-    @apply bg-surface rounded-md border border-slate-200/70;
+    @apply bg-surface rounded-xl border border-border/50;
     box-shadow: var(--shadow-card);
   }
 
+  /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-all duration-200 active:scale-[0.97] bg-primary text-white hover:bg-primary-dark disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2
+      rounded-lg px-4 py-2.5
+      font-semibold transition-all duration-200
+      active:scale-[0.97]
+      bg-primary text-white
+      hover:bg-primary-dark
+      disabled:opacity-40 disabled:pointer-events-none;
+
     box-shadow: var(--shadow-lifted);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-all duration-200 active:scale-[0.97] bg-white text-ink border border-slate-200 hover:border-slate-300;
+    @apply inline-flex items-center justify-center gap-2
+      rounded-lg px-4 py-2.5
+      font-semibold transition-all duration-200
+      active:scale-[0.97]
+      bg-white text-ink
+      border border-border
+      hover:border-slate-300;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2
+      rounded-lg px-4 py-2.5
+      font-semibold transition-all duration-200
+      active:scale-[0.97]
+      bg-accent text-white
+      hover:bg-accent/90;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm font-medium transition-all duration-200 active:scale-[0.97] text-muted hover:text-ink hover:bg-slate-100;
+    @apply inline-flex items-center justify-center gap-2
+      rounded-lg px-3 py-2
+      font-medium transition-all duration-200
+      active:scale-[0.97]
+      text-muted hover:text-ink hover:bg-slate-100;
   }
 
+  /* Input */
   .input-field {
-    @apply w-full bg-transparent outline-none text-sm placeholder:text-slate-400;
+    @apply w-full bg-transparent outline-none
+      text-sm placeholder:text-slate-400;
   }
 
   .field-shell {
-    @apply flex items-center gap-2.5 bg-slate-50 rounded-md px-3.5 py-3 border border-transparent transition-colors focus-within:border-primary/40 focus-within:bg-white;
+    @apply flex items-center gap-2.5
+      bg-slate-50 rounded-lg
+      px-3.5 py-3
+      border border-transparent
+      transition-colors
+      focus-within:border-primary/40
+      focus-within:bg-white;
   }
 
+  /* Ticket */
   .ticket-perforation {
     position: relative;
     border-top: 2px dashed rgb(226 232 240);
@@ -87,16 +152,20 @@
   }
 }
 
-/* Custom scrollbar */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-200 rounded-sm hover:bg-slate-300 transition-colors;
+  @apply bg-slate-200 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-300;
 }

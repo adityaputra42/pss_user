@@ -2,10 +2,7 @@ import api from '../api-client';
 import type { ApiResponse, CreateBookingInput, ListPNRsQuery, ListPNRsResult, PNRDetail } from '../../types/api';
 
 export const bookingsApi = {
-  /** POST /bookings/pnrs. Returns the full PNRDetail (contact, passengers,
-   * segments, seats, ancillaries) -- not the old lightweight PNR summary --
-   * so the frontend doesn't need a second round trip right after booking. */
-  async createBooking(payload: CreateBookingInput): Promise<PNRDetail | null> {
+async createBooking(payload: CreateBookingInput): Promise<PNRDetail | null> {
     const response = await api.post<ApiResponse<PNRDetail>>('/bookings/pnrs', payload);
     return response.data.data;
   },
