@@ -16,10 +16,13 @@ import {
   UserCircle,
   Wallet,
   History,
+  Ticket,
 } from 'lucide-react';
 
 import PageTransition from '../animations/PageTransition';
 import { useAuth } from '../../hooks/useAuth';
+import BookingLookupModal from '../booking/BookingLookupModal';
+import { useBookingLookup } from '../../hooks/useBookingLookup';
 
 const navLinks = [
   { label: 'Home', href: '/' },
@@ -27,13 +30,15 @@ const navLinks = [
   { label: 'Search flights', href: '/#search' },
 ];
 
-const footerLinks = {
+type FooterLink = { label: string; href?: string; action?: 'lookup' };
+
+const footerLinks: Record<string, FooterLink[]> = {
   Company: [
     { label: 'How it works', href: '/#how-it-works' },
     { label: 'No-account promise', href: '/#search' },
   ],
   Support: [
-    { label: 'Track a booking', href: '/' },
+    { label: 'Track a booking', action: 'lookup' },
     { label: 'Refunds & changes', href: '/' },
     { label: 'Contact us', href: 'mailto:hello@airafly.example' },
   ],
@@ -48,6 +53,12 @@ const Layout: React.FC = () => {
   const outlet = useOutlet();
   const user = useAuth((state) => state.user);
   const logout = useAuth((state) => state.logout);
+  const showLookup = useBookingLookup((state) => state.show);
+
+  const openLookup = () => {
+    setMenuOpen(false);
+    showLookup();
+  };
 
 
   const isHomePage = location.pathname === '/';
@@ -299,6 +310,31 @@ const Layout: React.FC = () => {
                     {link.label}
                   </button>
                 ))}
+
+                {/* Find booking -- tanpa login. Hanya ikon di layar sedang agar muat. */}
+                <button
+                  type="button"
+                  onClick={openLookup}
+                  title="Find your booking"
+                  aria-label="Find your booking"
+                  className={`
+                    inline-flex
+                    items-center
+                    gap-2
+                    px-3
+                    lg:px-4
+                    py-2
+                    rounded-full
+                    text-sm
+                    font-medium
+                    transition-all
+                    duration-200
+                    ${interactiveTextClassName}
+                  `}
+                >
+                  <Ticket className="w-4 h-4" />
+                  <span className="hidden lg:inline">Find booking</span>
+                </button>
               </nav>
 
               {/* ==================================================
@@ -543,6 +579,29 @@ const Layout: React.FC = () => {
                       {link.label}
                     </button>
                   ))}
+
+                  <button
+                    type="button"
+                    onClick={openLookup}
+                    className={`
+                      w-full
+                      flex
+                      items-center
+                      gap-2
+                      text-left
+                      px-4
+                      py-3
+                      rounded-lg
+                      text-sm
+                      font-medium
+                      transition-all
+                      duration-200
+                      ${mobileMenuTextClassName}
+                    `}
+                  >
+                    <Ticket className="w-4 h-4" />
+                    Find my booking
+                  </button>
                 </nav>
 
                 {/* Divider */}
@@ -745,10 +804,10 @@ const Layout: React.FC = () => {
       </main>
 
       {/* ==================================================
-          LOGIN MODAL
+          BOOKING LOOKUP MODAL
           ================================================== */}
 
-     
+      <BookingLookupModal />
 
       {/* ==================================================
           FOOTER
@@ -871,11 +930,24 @@ const Layout: React.FC = () => {
                 <ul className="space-y-2.5">
                   {links.map((link) => (
                     <li key={link.label}>
-                      {link.href.startsWith('/#') ? (
+                      {link.action === 'lookup' ? (
+                        <button
+                          type="button"
+                          onClick={openLookup}
+                          className="
+                            text-sm
+                            hover:text-white
+                            transition-colors
+                            text-left
+                          "
+                        >
+                          {link.label}
+                        </button>
+                      ) : link.href?.startsWith('/#') ? (
                         <button
                           type="button"
                           onClick={() =>
-                            handleNavClick(link.href)
+                            handleNavClick(link.href ?? '/')
                           }
                           className="
                             text-sm
@@ -886,11 +958,11 @@ const Layout: React.FC = () => {
                         >
                           {link.label}
                         </button>
-                      ) : link.href.startsWith('/') ? (
+                      ) : link.href?.startsWith('/') ? (
                         <button
                           type="button"
                           onClick={() =>
-                            handleNavClick(link.href)
+                            handleNavClick(link.href ?? '/')
                           }
                           className="
                             text-sm

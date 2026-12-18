@@ -7,6 +7,14 @@ async createBooking(payload: CreateBookingInput): Promise<PNRDetail | null> {
     return response.data.data;
   },
 
+
+  async getByCode(code: string): Promise<PNRDetail | null> {
+    const response = await api.get<ApiResponse<PNRDetail>>(
+      `/bookings/pnrs/mine/${encodeURIComponent(code)}`,
+    );
+    return response.data.data ?? null;
+  },
+
   async listMine(query: ListPNRsQuery = {}): Promise<ListPNRsResult | null> {
     const { page = 1, limit = 10, status } = query;
     const response = await api.get<ApiResponse<ListPNRsResult>>('/bookings/pnrs/mine', {
