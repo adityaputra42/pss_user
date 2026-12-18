@@ -256,7 +256,12 @@ if (cabinClass && cabinClass.id !== 0 && cabinClass.code !== 'ALL') {
       {/* ==================================================
           AIRPORT
           ================================================== */}
-<div className="p-5 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 md:gap-4 items-end">
+          <div className="
+              p-4 sm:p-5
+                  grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr]
+                  gap-3 lg:gap-4
+                  items-end
+                    ">
   {/* From */}
   <AirportPicker
     label="From"
@@ -271,7 +276,7 @@ if (cabinClass && cabinClass.id !== 0 && cabinClass.code !== 'ALL') {
   />
 
   {/* Swap */}
-  <div className="hidden md:flex items-center justify-center pb-0">
+  <div className="hidden lg:flex items-center justify-center pb-0">
     <button
       type="button"
       onClick={swap}
@@ -326,12 +331,15 @@ if (cabinClass && cabinClass.id !== 0 && cabinClass.code !== 'ALL') {
 
        <div
           className="
-            p-5
+            p-4 sm:p-5
             grid
             grid-cols-1
-            md:grid-cols-[1fr_1fr_1fr_1fr_auto]
-            gap-2
+            sm:grid-cols-2
+            lg:grid-cols-[1fr_1fr_1fr_1fr_auto]
+            gap-3
+            lg:gap-2
             items-stretch
+            *:min-w-0
             *:min-h-14
           "
         >
@@ -440,6 +448,9 @@ if (cabinClass && cabinClass.id !== 0 && cabinClass.code !== 'ALL') {
             px-6
             gap-2
             whitespace-nowrap
+            w-full
+            sm:col-span-2
+            lg:col-span-1
           "
         >
           <Search className="w-4 h-4" />

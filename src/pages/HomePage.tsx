@@ -64,80 +64,119 @@ const HomePage: React.FC = () => {
   return (
     <div>
       {/* ================= HERO ================= */}
-   <section className="relative min-h-155 md:min-h-180 overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0">
-          <img
-            src={HERO_IMAGE}
-            alt="Airplane wing above the clouds at golden hour"
-            className="h-full w-full object-cover"
-          />
+{/* ================= HERO ================= */}
+<section className="relative min-h-135 sm:min-h-145 lg:min-h-160 overflow-hidden">
 
-          {/* Kiri -> kanan: bikin teks terbaca, pesawat di kanan tetap terang */}
-          <div className="absolute inset-0 bg-linear-to-r from-blue-950/75 via-blue-900/35 to-transparent" />
+  {/* Background */}
+  <div className="absolute inset-0">
+    <img
+      src={HERO_IMAGE}
+      alt="Airplane wing above the clouds at golden hour"
+      className="h-full w-full object-cover object-[58%_center] lg:object-center"
+    />
 
-          {/* Bawah: menyatu ke background halaman, tempat form menimpa */}
-          <div className="absolute inset-0 bg-linear-to-b from-ink/10 via-transparent via-60% to-bg" />
+    {/* Overlay */}
+    <div className="absolute inset-0 bg-linear-to-r from-blue-950/75 via-blue-900/35 to-transparent" />
+
+    {/* Bottom gradient */}
+    <div className="absolute inset-0 bg-linear-to-b from-ink/10 via-transparent via-60% to-bg" />
+  </div>
+
+  {/* Hero Content */}
+  <div className="
+    relative z-10 mx-auto flex
+    min-h-135 sm:min-h-145 lg:min-h-160
+    max-w-6xl items-center
+    px-5 sm:px-8
+    pt-24 sm:pt-28 lg:pt-32
+    pb-36 sm:pb-40 lg:pb-48
+  ">
+    <FadeIn duration={0.5}>
+      <div className="
+        mx-auto max-w-xl
+        text-center
+        lg:mx-0 lg:text-left
+      ">
+
+        {/* Badge */}
+        <div className="mb-5 sm:mb-6 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
+          <Sparkles className="h-4 w-4 fill-yellow-300 text-yellow-300" />
+          <span>Your Journey Starts Here</span>
         </div>
 
-        {/* Content: lebar sama dengan navbar & search form (max-w-6xl) */}
-    <div className="relative z-10 mx-auto flex min-h-155 md:min-h-180 max-w-6xl items-center px-5 md:px-8 pt-32 md:pt-36 pb-40 md:pb-52">
-          <FadeIn duration={0.5}>
-            <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
-              {/* Badge */}
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
-                <Sparkles className="h-4 w-4 fill-yellow-300 text-yellow-300" />
-                <span>Your Journey Starts Here</span>
-              </div>
+        {/* Headline */}
+        <h1 className="
+          font-display font-bold tracking-tight text-white drop-shadow-lg
+          text-4xl sm:text-5xl lg:text-6xl xl:text-7xl
+          leading-[1.05]
+        ">
+          Fly further.
+          <br />
+          <span className="text-secondary">
+            Travel smarter.
+          </span>
+        </h1>
 
-              {/* Headline */}
-              <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-white drop-shadow-lg sm:text-5xl md:text-6xl lg:text-7xl">
-                Fly further.
-                <br />
-                <span className="text-secondary">Travel smarter.</span>
-              </h1>
+        {/* Description */}
+        <p className="
+          mt-5 sm:mt-6
+          mx-auto lg:mx-0
+          max-w-lg
+          text-base sm:text-lg
+          leading-relaxed text-white/90 drop-shadow
+        ">
+          Find the right flight, choose your seat, and book your journey
+          with ease. Everything you need for a smoother trip, all in one
+          place.
+        </p>
 
-              {/* Description */}
-              <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 drop-shadow md:text-lg mx-auto lg:mx-0">
-                Find the right flight, choose your seat, and book your journey
-                with ease. Everything you need for a smoother trip, all in one
-                place.
-              </p>
+        {/* Highlights */}
+        <ul className="
+          mt-6 sm:mt-8
+          flex flex-wrap justify-center
+          gap-x-4 sm:gap-x-6 gap-y-3
+          lg:justify-start
+        ">
+          {highlights.map(({ icon: Icon, label }) => (
+            <li
+              key={label}
+              className="flex items-center gap-2 text-xs sm:text-sm font-medium text-white/90"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-sm">
+                <Icon className="h-4 w-4 text-primary" />
+              </span>
+              {label}
+            </li>
+          ))}
+        </ul>
 
-              {/* Highlights */}
-              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 lg:justify-start">
-                {highlights.map(({ icon: Icon, label }) => (
-                  <li
-                    key={label}
-                    className="flex items-center gap-2.5 text-sm font-medium text-white/90"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-sm">
-                      <Icon className="h-4 w-4 text-primary" />
-                    </span>
-                    {label}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      </div>
+    </FadeIn>
+  </div>
+</section>
 
-      {/* ================= SEARCH ================= */}
-      <section
-        id="search"
-        className="relative z-20 mx-auto -mt-24 max-w-6xl scroll-mt-24 px-5 md:-mt-32 md:px-8"
-      >
-        {loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
-        ) : airports.length === 0 ? (
-          <div className="card p-10 text-center text-sm text-muted">
-            Couldn't load the airport list. Check your connection and refresh.
-          </div>
-        ) : (
-          <SearchForm airports={airports} />
-        )}
-      </section>
+{/* ================= SEARCH ================= */}
+<section
+  id="search"
+  className="
+    relative z-20
+    mx-auto max-w-6xl
+    -mt-20 sm:-mt-24 lg:-mt-32
+    scroll-mt-24
+    px-4 sm:px-6 lg:px-8
+  "
+>
+  {loading ? (
+    <Skeleton className="h-40 w-full rounded-2xl" />
+  ) : airports.length === 0 ? (
+    <div className="card p-10 text-center text-sm text-muted">
+      Couldn't load the airport list. Check your connection and refresh.
+    </div>
+  ) : (
+    <SearchForm airports={airports} />
+  )}
+</section>
+
 
       {/* ================= HOW IT WORKS ================= */}
       <section
