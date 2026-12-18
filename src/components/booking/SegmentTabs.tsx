@@ -6,6 +6,8 @@ interface SegmentTabsProps {
   active: number;
   onChange: (index: number) => void;
   badge?: (index: number) => React.ReactNode;
+  /** Teks kecil setelah rute, mis. nama kabin. */
+  sublabel?: (index: number) => string | undefined;
 }
 
 const SegmentTabs: React.FC<SegmentTabsProps> = ({
@@ -13,6 +15,7 @@ const SegmentTabs: React.FC<SegmentTabsProps> = ({
   active,
   onChange,
   badge,
+  sublabel,
 }) => {
   if (segments.length < 2) return null;
 
@@ -33,6 +36,16 @@ const SegmentTabs: React.FC<SegmentTabsProps> = ({
           )}
         >
           {s.departure_airport_code} → {s.arrival_airport_code}
+          {sublabel?.(i) && (
+            <span
+              className={clsx(
+                'text-xs font-medium',
+                active === i ? 'text-white/80' : 'text-slate-400',
+              )}
+            >
+              · {sublabel(i)}
+            </span>
+          )}
           {badge?.(i)}
         </button>
       ))}

@@ -27,7 +27,7 @@ interface SearchFormProps {
   initialDate?: string;
   initialReturnDate?: string;
   initialPax?: PaxCounts;
-  initialCabinClass?: SeatClass | null;
+  initialCabinClass?: SeatClass;
   submitLabel?: string;
   onSubmitted?: () => void;
 }
@@ -48,6 +48,11 @@ const SearchForm: React.FC<SearchFormProps> = ({
   onSubmitted,
 }) => {
   const navigate = useNavigate();
+const normalizedCabinClass =
+  initialCabinClass?.id === 0 ||
+  initialCabinClass?.code === 'ALL'
+    ? null
+    : initialCabinClass;
 
   const setTotalPax = useBookingFlow(
     (s) => s.setTotalPax,
@@ -84,8 +89,13 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
 
 const [cabinClass, setCabinClass] =
-  useState<SeatClass | null>(initialCabinClass);
-
+  useState<SeatClass>(
+    normalizedCabinClass ?? {
+      id: 0,
+      code: 'ALL',
+      name: 'All Class',
+    },
+  );
   const [error, setError] =
     useState('');
 
@@ -180,17 +190,19 @@ const [cabinClass, setCabinClass] =
 
 
     setTotalPax(pax);
+const params = new URLSearchParams({
+  from: String(from.id),
+  to: String(to.id),
+  date,
+  tripType,
+  adults: String(pax.adults),
+  children: String(pax.children),
+  infants: String(pax.infants),
+});
 
-    const params = new URLSearchParams({
-      from: String(from.id),
-      to: String(to.id),
-      date,
-      tripType,
-      adults: String(pax.adults),
-      children: String(pax.children),
-      infants: String(pax.infants),
-      seatClassId: String(cabinClass?.id ?? ''),
-    });
+if (cabinClass && cabinClass.id !== 0 && cabinClass.code !== 'ALL') {
+  params.set('seatClassId', String(cabinClass.id));
+}
 
 
     if (tripType === 'round_trip') {

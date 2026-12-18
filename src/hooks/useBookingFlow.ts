@@ -10,16 +10,19 @@ import type {
 } from '../types/api';
 
 interface BookingFlowState {
-  // -- Step 1: search context, kept so "back" doesn't lose it --
+  // Step 1: search context
   totalPax: PaxCounts;
 
-  // -- Step 2: chosen itinerary/fare --
+  // Step 2: chosen itinerary/fare
   outboundItinerary: Itinerary | null;
   outboundFareClassId: number | null;
+  outboundSeatClassId: number | null;
+
   returnItinerary: Itinerary | null;
   returnFareClassId: number | null;
+  returnSeatClassId: number | null;
 
-  // -- Step 3: passengers + contact --
+  // Step 3: passengers + contact
   passengers: PassengerFormInput[];
   contact: ContactInput | null;
 
@@ -28,8 +31,19 @@ interface BookingFlowState {
   pnr: PNRDetail | null;
 
   setTotalPax: (v: PaxCounts) => void;
-  setOutbound: (itinerary: Itinerary, fareClassId: number) => void;
-  setReturn: (itinerary: Itinerary | null, fareClassId: number | null) => void;
+
+  setOutbound: (
+    itinerary: Itinerary,
+    fareClassId: number,
+    seatClassId: number,
+  ) => void;
+
+  setReturn: (
+    itinerary: Itinerary | null,
+    fareClassId: number | null,
+    seatClassId: number | null,
+  ) => void;
+
   setPassengers: (passengers: PassengerFormInput[]) => void;
   setContact: (contact: ContactInput) => void;
   setSeatSelections: (selections: SeatSelectionInput[]) => void;
@@ -39,35 +53,63 @@ interface BookingFlowState {
 
 const initial = {
   totalPax: { adults: 1, children: 0, infants: 0 },
+
   outboundItinerary: null,
   outboundFareClassId: null,
+  outboundSeatClassId: null,
+
   returnItinerary: null,
   returnFareClassId: null,
+  returnSeatClassId: null,
+
   passengers: [],
   contact: null,
   seatSelections: [],
   pnr: null,
 } satisfies Partial<BookingFlowState>;
 
-/**
- * Persisted to sessionStorage (not localStorage) -- survives a page
- * refresh mid-flow, but clears when the tab closes, which is the right
- * lifetime for "no login, no tracked history": nothing here is meant
- * to outlive the visit, only the current booking attempt.
- */
 export const useBookingFlow = create<BookingFlowState>()(
   persist(
     (set) => ({
       ...initial,
+
       setTotalPax: (totalPax) => set({ totalPax }),
-      setOutbound: (outboundItinerary, outboundFareClassId) => set({ outboundItinerary, outboundFareClassId }),
-      setReturn: (returnItinerary, returnFareClassId) => set({ returnItinerary, returnFareClassId }),
+
+      setOutbound: (
+        outboundItinerary,
+        outboundFareClassId,
+        outboundSeatClassId,
+      ) =>
+        set({
+          outboundItinerary,
+          outboundFareClassId,
+          outboundSeatClassId,
+        }),
+
+      setReturn: (
+        returnItinerary,
+        returnFareClassId,
+        returnSeatClassId,
+      ) =>
+        set({
+          returnItinerary,
+          returnFareClassId,
+          returnSeatClassId,
+        }),
+
       setPassengers: (passengers) => set({ passengers }),
+
       setContact: (contact) => set({ contact }),
+
       setSeatSelections: (seatSelections) => set({ seatSelections }),
+
       setPnr: (pnr) => set({ pnr }),
+
       reset: () => set({ ...initial }),
     }),
-    { name: 'guest-booking-flow', storage: createJSONStorage(() => sessionStorage) },
+    {
+      name: 'guest-booking-flow',
+      storage: createJSONStorage(() => sessionStorage),
+    },
   ),
 );

@@ -516,19 +516,41 @@ const ResultsPage: React.FC = () => {
     scrollToResults();
   };
 
-  const continueToBooking = () => {
-    if (!selectedOutbound || selectedOutboundFare === null) return;
+const continueToBooking = () => {
+  if (!selectedOutbound || selectedOutboundFare === null) return;
 
-    setOutbound(selectedOutbound, selectedOutboundFare);
+  const outboundFare = fareClasses.get(selectedOutboundFare);
 
-    if (needsReturn && selectedReturn && selectedReturnFare !== null) {
-      setReturn(selectedReturn, selectedReturnFare);
-    } else {
-      setReturn(null, null);
+  if (!outboundFare) {
+    console.error('Selected outbound fare class not found');
+    return;
+  }
+
+  setOutbound(
+    selectedOutbound,
+    selectedOutboundFare,
+    outboundFare.seat_class_id,
+  );
+
+  if (needsReturn && selectedReturn && selectedReturnFare !== null) {
+    const returnFare = fareClasses.get(selectedReturnFare);
+
+    if (!returnFare) {
+      console.error('Selected return fare class not found');
+      return;
     }
 
-    navigate('/book');
-  };
+    setReturn(
+      selectedReturn,
+      selectedReturnFare,
+      returnFare.seat_class_id,
+    );
+  } else {
+    setReturn(null, null, null);
+  }
+
+  navigate('/book');
+};
 
   // Setelah leg pergi dipilih, tombol utama mengarahkan ke leg pulang dulu.
   const goToReturn = needsReturn && activeLeg === 'outbound' && outboundDone;

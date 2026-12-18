@@ -127,6 +127,7 @@ export interface ItinerarySegment {
   aircraft_id: number;
   departure_time: string;
   arrival_time: string;
+  seat_class_id: number;
   status: string;
 }
 

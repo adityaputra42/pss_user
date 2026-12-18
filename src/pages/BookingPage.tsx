@@ -23,12 +23,14 @@ const stepLabels = ['Passengers', 'Seats', 'Extras', 'Review', 'Payment'];
 
 const BookingPage: React.FC = () => {
   const {
-    outboundItinerary,
-    outboundFareClassId,
-    returnItinerary,
-    returnFareClassId,
-    totalPax,
-  } = useBookingFlow();
+  outboundItinerary,
+  outboundFareClassId,
+  outboundSeatClassId,
+  returnItinerary,
+  returnFareClassId,
+  returnSeatClassId,
+  totalPax,
+} = useBookingFlow();
 
   const [step, setStep] = useState(0);
   const [passengers, setPassengers] = useState<PassengerFormInput[]>([]);
@@ -66,13 +68,18 @@ const BookingPage: React.FC = () => {
   }, [step]);
 
   const allSegments = useMemo(
-    () => [
-      ...(outboundItinerary?.segments ?? []),
-      ...(returnItinerary?.segments ?? []),
-    ],
-    [outboundItinerary, returnItinerary],
-  );
-
+  () => [
+    ...(outboundItinerary?.segments ?? []).map((s) => ({
+      ...s,
+      seat_class_id: outboundSeatClassId ?? s.seat_class_id,
+    })),
+    ...(returnItinerary?.segments ?? []).map((s) => ({
+      ...s,
+      seat_class_id: returnSeatClassId ?? s.seat_class_id,
+    })),
+  ],
+  [outboundItinerary, outboundSeatClassId, returnItinerary, returnSeatClassId],
+);
   if (!outboundItinerary || outboundFareClassId === null) {
     return <Navigate to="/" replace />;
   }

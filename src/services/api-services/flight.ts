@@ -70,8 +70,20 @@ export const flightsApi = {
     return response.data.data ?? [];
   },
 
-  async getFlightSeats(flightId: number): Promise<FlightSeat[]> {
-    const response = await api.get<ApiResponse<FlightSeat[]>>(`/flights/instances/${flightId}/seats`);
+  // async getFlightSeats(flightId: number): Promise<FlightSeat[]> {
+  //   const response = await api.get<ApiResponse<FlightSeat[]>>(`/flights/instances/${flightId}/seats`);
+  //   return response.data.data ?? [];
+  // },
+
+
+  async getFlightSeats(
+    flightId: number,
+    seatClassId?: number,
+  ): Promise<FlightSeat[]> {
+    const response = await api.get<ApiResponse<FlightSeat[]>>(
+      `/flights/instances/${flightId}/seats`,
+      { params: { seat_class_id: seatClassId } },
+    );
     return response.data.data ?? [];
   },
 };

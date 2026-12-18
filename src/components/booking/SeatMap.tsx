@@ -25,7 +25,6 @@ const clustersForWidth = (width: number): number[] => {
   return [left, width - left];
 };
 
-/** Column indices right after which an aisle gap should render (0-based, exclusive of the last column). */
 const aisleGapsAfter = (clusters: number[]): Set<number> => {
   const gaps = new Set<number>();
   let idx = 0;
@@ -183,7 +182,7 @@ const SeatMap: React.FC<SeatMapProps> = ({
 
       <div className="overflow-x-auto pb-2">
         {/* Badan pesawat */}
-        <div className="mx-auto w-fit rounded-t-[4.5rem] rounded-b-3xl border-2 border-slate-200 bg-slate-50/70 px-4 pb-6 pt-12 sm:px-8">
+        <div className="mx-auto w-fit rounded-t-[15rem] rounded-b-3xl border-2 border-slate-200 bg-slate-50/70 px-4 pb-6 pt-12 sm:px-8">
           <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-widest text-slate-400">
             Front of aircraft
           </p>

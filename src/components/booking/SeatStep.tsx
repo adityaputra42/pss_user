@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangle, Armchair, Check } from 'lucide-react';
 
 import type {
   FlightSeat,
+  SeatClass,
   ItinerarySegment,
   PassengerFormInput,
   SeatSelectionInput,
 } from '../../types/api';
 import { flightsApi } from '../../services/api-services';
+import { seatClassesApi } from '../../services/api-services/class';
 import { formatDate } from '../../utils/format';
 import SeatMap from './SeatMap';
 import SegmentTabs from './SegmentTabs';
@@ -58,19 +60,37 @@ const SeatStep: React.FC<SeatStepProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+
+    // Tanpa seat class yang valid, backend mengembalikan SEMUA kelas (default),
+    // jadi peta kursi tidak sesuai fare yang dipilih. Lebih baik gagal terlihat.
+    if (segments.length === 0 || segments.some((s) => !s.seat_class_id)) {
+      console.error(
+        'Missing seat_class_id on segment(s):',
+        segments.map((s) => ({
+          flight_id: s.flight_id,
+          seat_class_id: s.seat_class_id,
+        })),
+      );
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setLoadError(false);
 
-    const flightIds = [...new Set(segments.map((s) => s.flight_id))];
     Promise.all(
-      flightIds.map((id) =>
-        flightsApi.getFlightSeats(id).then((seats) => [id, seats] as const),
+      segments.map((segment) =>
+        flightsApi
+          .getFlightSeats(segment.flight_id, segment.seat_class_id)
+          .then((seats) => [segment.flight_id, seats] as const),
       ),
     )
       .then((pairs) => {
         if (!cancelled) setSeatsByFlight(new Map(pairs));
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error('Failed to load flight seats:', err);
         if (!cancelled) setLoadError(true);
       })
       .finally(() => {
@@ -81,6 +101,29 @@ const SeatStep: React.FC<SeatStepProps> = ({
       cancelled = true;
     };
   }, [segments, reloadKey]);
+
+  // Nama kabin untuk label. Tidak memblokir peta kursi: kalau gagal, pakai fallback.
+  const [seatClasses, setSeatClasses] = useState<Map<number, SeatClass>>(
+    new Map(),
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    seatClassesApi
+      .getSeatClasses(1, 100)
+      .then((res) => {
+        if (!cancelled) {
+          setSeatClasses(new Map((res.Items ?? []).map((c) => [c.id, c])));
+        }
+      })
+      .catch((err) => console.error('Failed to load seat classes:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const cabinNameOf = (seatClassId: number) =>
+    seatClasses.get(seatClassId)?.name ?? `Class #${seatClassId}`;
 
   const passengerLabels = passengers.map(
     (p, i) => p.first_name || `Passenger ${i + 1}`,
@@ -188,14 +231,23 @@ const SeatStep: React.FC<SeatStepProps> = ({
         segments={segments}
         active={activeSegment}
         onChange={changeSegment}
+        sublabel={(i) => cabinNameOf(segments[i].seat_class_id)}
         badge={(i) => (segDone(i) ? <Check className="h-3.5 w-3.5" /> : null)}
       />
 
       <div className="card p-5 md:p-6">
         <div className="mb-4">
-          <h3 className="font-display font-bold">
-            {seg?.departure_airport_code} → {seg?.arrival_airport_code}
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-display font-bold">
+              {seg?.departure_airport_code} → {seg?.arrival_airport_code}
+            </h3>
+            {seg && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">
+                <Armchair className="h-3 w-3" />
+                {cabinNameOf(seg.seat_class_id)}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-muted">
             {seg?.flight_number} · {seg && formatDate(seg.departure_time)} · Pick
             a seat for each passenger on this leg.

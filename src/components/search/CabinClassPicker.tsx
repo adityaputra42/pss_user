@@ -10,8 +10,8 @@ import type { SeatClass } from '../../types/api';
 import { seatClassesApi } from '../../services/api-services/class';
 
 interface CabinClassPickerProps {
-  value: SeatClass | null;
-  onChange: (value: SeatClass | null) => void;
+  value: SeatClass;
+  onChange: (value: SeatClass ) => void;
 }
 
 const CabinClassPicker: React.FC<
@@ -34,38 +34,32 @@ const CabinClassPicker: React.FC<
   // ================================================
   // Load seat classes
   // ================================================
+useEffect(() => {
+  const loadSeatClasses = async () => {
+    try {
+      setLoading(true);
+      setError('');
 
-  useEffect(() => {
-    const loadSeatClasses = async () => {
-      try {
-        setLoading(true);
-        setError('');
+      const response = await seatClassesApi.getSeatClasses(1, 100);
 
-        const response =
-          await seatClassesApi.getSeatClasses(
-            1,
-            100,
-          );
+      setSeatClasses([
+        {
+          id: 0,
+          code: 'ALL',
+          name: 'All Class',
+        },
+        ...(response.Items ?? []),
+      ]);
+    } catch (err) {
+      console.error('Failed to load seat classes:', err);
+      setError('Failed to load cabin classes.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        setSeatClasses(
-          response.Items ?? [],
-        );
-      } catch (err) {
-        console.error(
-          'Failed to load seat classes:',
-          err,
-        );
-
-        setError(
-          'Failed to load cabin classes.',
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadSeatClasses();
-  }, []);
+  loadSeatClasses();
+}, []);
 
   // ================================================
   // Close dropdown when click outside
