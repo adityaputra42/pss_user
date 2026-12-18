@@ -17,7 +17,7 @@ import SearchForm from '../components/search/SearchForm';
 import FadeIn from '../components/animations/FadeIn';
 import StaggerContainer from '../components/animations/StagerContainer';
 import StaggerItem from '../components/animations/StaggerItem';
-import Skeleton from '../components/animations/Skeleton';
+import SearchFormLoading from '../components/search/SearchFormLoading';
 
 const HERO_IMAGE = '/hero.png';
 
@@ -167,7 +167,7 @@ const HomePage: React.FC = () => {
   "
 >
   {loading ? (
-    <Skeleton className="h-40 w-full rounded-2xl" />
+    <SearchFormLoading />
   ) : airports.length === 0 ? (
     <div className="card p-10 text-center text-sm text-muted">
       Couldn't load the airport list. Check your connection and refresh.

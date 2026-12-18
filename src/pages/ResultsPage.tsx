@@ -32,6 +32,9 @@ import SearchForm from '../components/search/SearchForm';
 import Skeleton from '../components/animations/Skeleton';
 import StaggerContainer from '../components/animations/StagerContainer';
 import StaggerItem from '../components/animations/StaggerItem';
+import SearchFormLoading from '../components/search/SearchFormLoading';
+import ItineraryResultCardLoading from '../components/search/ItineraryResultCardloading';
+import FlightFacetFilterLoading from '../components/search/FlightFacetFilterLoading';
 
 /* ============================================================
    HELPERS
@@ -595,7 +598,7 @@ const continueToBooking = () => {
       {/* Search form */}
       <div className="mb-10 w-full">
         {airports.length === 0 ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+         <SearchFormLoading />
         ) : (
           <SearchForm
             airports={airports}
@@ -610,13 +613,57 @@ const continueToBooking = () => {
         )}
       </div>
 
-      {loading ? (
-        <div className="w-full space-y-4">
-          {[1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-36 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : error ? (
+     {loading ? (
+  <div className="space-y-6">
+
+    {/* Round Trip Tabs Skeleton */}
+    {needsReturn ? (
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {[1, 2].map((item) => (
+          <div
+            key={item}
+            className="flex flex-1 items-center gap-3 rounded-xl border-2 border-slate-200 bg-white p-4"
+          >
+            <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-40 max-w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      /* Departing Header Skeleton */
+      <div className="mb-5 flex items-baseline gap-3">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+    )}
+
+    {/* Filter + Itinerary Skeleton */}
+    <div
+      className="
+        grid grid-cols-1
+        items-start
+        gap-6
+        lg:grid-cols-[260px_minmax(0,1fr)]
+      "
+    >
+
+      {/* Filter Skeleton */}
+      <FlightFacetFilterLoading />
+
+      {/* Itinerary Cards Skeleton */}
+      <div className="min-w-0 space-y-3">
+        {[1, 2, 3].map((item) => (
+          <ItineraryResultCardLoading key={item} />
+        ))}
+      </div>
+
+    </div>
+  </div>
+) : error ? (
         <div className="card w-full p-8 text-center">
           <AlertCircle className="mx-auto mb-3 h-8 w-8 text-red-400" />
           <p className="mb-4 text-sm text-muted">{error}</p>

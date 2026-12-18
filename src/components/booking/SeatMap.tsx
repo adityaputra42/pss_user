@@ -182,7 +182,7 @@ const SeatMap: React.FC<SeatMapProps> = ({
 
       <div className="overflow-x-auto pb-2">
         {/* Badan pesawat */}
-        <div className="mx-auto w-fit rounded-t-[15rem] rounded-b-3xl border-2 border-slate-200 bg-slate-50/70 px-4 pb-6 pt-12 sm:px-8">
+        <div className="mx-auto w-fit rounded-t-[7.5rem] rounded-b-3xl border-2 border-slate-200 bg-slate-50/70 px-4 pb-6 pt-12 sm:px-8">
           <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-widest text-slate-400">
             Front of aircraft
           </p>

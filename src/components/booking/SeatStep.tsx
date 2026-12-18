@@ -15,13 +15,12 @@ import { formatDate } from '../../utils/format';
 import SeatMap from './SeatMap';
 import SegmentTabs from './SegmentTabs';
 import StepFooter from './StepFooter';
-import Skeleton from '../animations/Skeleton';
+import SeatMapLoading from './SeatMapLoading';
 
 interface SeatStepProps {
   segments: ItinerarySegment[];
   passengers: PassengerFormInput[];
   seatSelections: SeatSelectionInput[];
-  /** labels: nomor kursi per penumpang, key = `${segmentIndex}:${passengerIndex}` (dipakai ReviewStep). */
   onChange: (
     selections: SeatSelectionInput[],
     labels: Record<string, string>,
@@ -300,7 +299,7 @@ const SeatStep: React.FC<SeatStepProps> = ({
 
         <div className="mt-5">
           {loading ? (
-            <Skeleton className="h-72 w-full rounded-xl" />
+             <SeatMapLoading />
           ) : loadError ? (
             <div className="rounded-xl border border-rose-100 bg-rose-50 p-5 text-center">
               <p className="text-sm text-rose-700">
